@@ -1,0 +1,189 @@
+---
+title: "Advanced Bioinformatics 2026 assessment"
+author: "m2507626"
+output: html_document
+---
+
+# Task 3.1
+
+Calculate the sum of integers from 5 to 55.
+
+```{r}
+sum(5:55)
+```
+**Explanation:**
+The sum() function and : operator were used to generate integers from 5 to 55 and calculate their total.
+
+# Task 3.2
+
+Function to sum from 5 to n.
+
+```{r}
+sumfun <- function(n) {
+  sum(5:n)
+}
+
+sumfun(10)
+sumfun(20)
+sumfun(100)
+```
+**Explanation:**
+A custom function (sumfun) was created to calculate the sum from 5 to n (code reusability). The function was tested for multiple values to verify.
+
+# Task 3.3
+
+```{r}
+fib <- numeric(12)
+fib[1] <- 1
+fib[2] <- 1
+
+for (i in 3:12) {
+  fib[i] <- fib[i-1] + fib[i-2]
+}
+
+fib
+```
+**Explanation:**
+A for loop was used to repeatedly generate the Fibonacci sequence by summing the two previous values, showing understanding of vector indexing and iterative programming.
+
+# Task 3.4
+
+Boxplot of mpg vs gear.
+
+```{r}
+library(ggplot2)
+
+ggplot(mtcars, aes(x = factor(gear), y = mpg, fill = factor(gear))) +
+  geom_boxplot()
+```
+
+**Explanation:**
+A boxplot was generated using ggplot2 to visualise the distribution of miles per gallon (mpg) across different gear categories. The fill aesthetic improves visual distinction between groups.
+
+# Task 3.5
+
+Linear regression.
+
+```{r}
+model <- lm(dist ~ speed, data = cars)
+summary(model)
+```
+**Explanation:**
+A linear model assesses the relationship between speed and stopping distance. The slope (3.93) shows the increase in stopping distance increase in speed, while the intercept (-17.58) shows the baseline stopping distance. Standard errors indicate the uncertainty in these estimates. Speed is measured in miles per hour (mph) and distance in feet.
+
+# Task 3.6
+
+Regression plot.
+
+```{r}
+ggplot(cars, aes(x = speed, y = dist)) +
+  geom_point() +
+  geom_smooth(method = "lm")
+```
+
+**Explanation:**
+The scatter plot shows the relationship between speed and stopping distance, with a fitted linear regression line. This visualisation shows how well the model represents the data.
+
+# Task 3.7
+
+Reaction time estimation.
+
+```{r}
+cars$speed2 <- cars$speed^2
+
+model2 <- lm(dist ~ speed + speed2, data = cars)
+summary(model2)
+
+coef(model2)["speed"]
+```
+**Explanation:**
+A quadratic model helps account for both reaction distance (linear component) and braking distance (quadratic component), and the coefficient of the speed term represents the driver’s reaction time. The reaction time is expected to be around 0.91 seconds, which is biologically plausible.
+
+# Task 3.8–3.10
+
+Load RNA-seq data.
+
+```{r}
+library(DESeq2)
+
+counts <- read.csv("exercise1_counts.csv", row.names = 1)
+sample_info <- read.table("exercise1_sample_description.info", header = TRUE)
+
+dds <- DESeqDataSetFromMatrix(
+  countData = counts,
+  colData = sample_info,
+  design = ~ condition
+)
+```
+**Explanation:**
+Count data and sample metadata were loaded into R. A DESeqDataSet object was created, which stores both expression data and experimental design, creating the basis for downstream differential expression analysis.
+
+# Task 3.11
+
+Transform data.
+
+```{r}
+rld <- rlog(dds)
+vsd <- vst(dds)
+```
+**Explanation:**
+rlog and VST transformations were applied to stabilise variance across genes. By reducing the effect of highly expressed genes, these transformations make the data more suitable for visualisation and clustering.
+
+# Task 3.12
+
+Heatmap.
+
+```{r}
+library(pheatmap)
+
+top_genes <- head(order(rowMeans(counts), decreasing = TRUE), 40)
+pheatmap(assay(rld)[top_genes, ])
+pheatmap(assay(vsd)[top_genes, ])
+```
+
+**Explanation:**
+A heatmap of the top 40 most highly expressed genes was generated to visualise expression patterns across samples to identify clustering and potential differences between conditions.
+
+# Task 3.13
+
+Sample distance matrix.
+
+```{r}
+sampleDists <- dist(t(assay(rld)))
+pheatmap(as.matrix(sampleDists))
+```
+
+**Explanation:**
+A sample distance matrix was calculated and visualised as a heatmap to assess similarity between samples. Clustering of samples shows consistency within experimental groups.
+
+# Task 3.14
+
+PCA (rlog).
+
+```{r}
+pca_rlog <- prcomp(t(assay(rld)))
+percentVar <- (pca_rlog$sdev^2 / sum(pca_rlog$sdev^2)) * 100
+
+percentVar[1:2]
+
+plot(pca_rlog$x[,1], pca_rlog$x[,2])
+```
+
+**Explanation:**
+Principal Component Analysis (PCA) was performed using rlog transformed data to reduce dimensions and visualise sample clustering. The percentage variance explained by the first two principal components show the proportion of total variation explained.
+
+# Task 3.15
+
+PCA (VST).
+
+```{r}
+pca_vst <- prcomp(t(assay(vsd)))
+percentVar_vst <- (pca_vst$sdev^2 / sum(pca_vst$sdev^2)) * 100
+
+percentVar_vst[1:2]
+
+plot(pca_vst$x[,1], pca_vst$x[,2])
+```
+
+**Explanation:**
+PCA was repeated using VST transformed data. Both rlog and VST produced similar clustering patterns, showing consistent sample relationships. However, VST is computationally faster and more suitable for large datasets, while rlog may be slightly better to stabilise variance for smaller datasets.
